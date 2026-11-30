@@ -14,7 +14,7 @@
 > - 每项数据必须追溯来源、固定版本/commit、许可、日期、SHA-256、稳定 ID、质量状态和转换过程；research-seed、candidate、机器生成或未审核译名不得计作 production-ready。
 > - 十国种子、十种 locale 或上游层级数量不等于全球国家/地区覆盖，也不等于每个节点都具有十种已审核译名。
 >
-> **案例编号全局唯一**：ECC-001 至 ECC-125。四个仓库按职责分配，后端主仓提供统一索引。
+> **案例编号全局唯一**：ECC-001 至 ECC-133。七个仓库按职责分配；四个产品仓与三个独立基础设施仓分层维护，后端主仓提供统一索引。
 
 ## 本仓库范围
 
@@ -242,44 +242,48 @@ $test-collaboration $ai-regression-testing $verification-loop
 逐项报告 PASS/FAIL/BLOCKED/NOT RUN、真实命令、退出码、测试数量和证据位置。发现缺陷先提供复现和最小修复建议；未经授权不修改业务代码。不得把未执行或环境缺失标记为 PASS。
 ```
 
-#### ECC-125 · SDK 资源加载、缓存一致性与地区选择
+#### ECC-125 · 资源加载、缓存并发、原子更新与离线恢复
 
 **预计执行时间（单选一种模式）：A 新增功能 120 分钟 · B 优化现有功能 90 分钟 · C 测试现有功能 60 分钟**
 
-**场景：** 地区 SDK 资源加载、版本一致性、名称解析与选择组件
+**场景：** GeoRegionsRepository 资源管线、Manifest/Revision、并发切换、缓存与发布集合更新
 
-**A · 新增功能 · `product-capability` + `orch-add-feature` + `dart-flutter-patterns` + `test-collaboration`**
+**A · 新增功能 · `contract-first` + `flutter-dart-patterns` + `tdd-workflow` + `verification-loop`**
 
 ```text
-$product-capability $orch-add-feature $dart-flutter-patterns $test-collaboration
+$contract-first $flutter-dart-patterns $tdd-workflow $verification-loop
 
-业务场景：SDK 资源加载、缓存一致性与地区选择。使用方：[填写宿主 App、平台和资源配置]。本次范围：[填写加载、缓存、名称解析、搜索、选择或 UI 切片]。
+业务场景：地区资源加载、缓存并发、原子更新与离线恢复。客户信息：[填写宿主平台、国家/语言组合、在线/离线策略、资源规模和性能目标]。本次范围：[填写 loader、store、verifier、Manifest、revision 或 UI 消费行为]。
 
-任务：为该场景新增 SDK 能力。
+任务：在现有 geo_regions SDK 中新增或扩展资源加载/更新能力。
 
-先核对当前 HEAD、工作区、README.md、docs/PRD.zh-CN.md、docs/PROTOCOL.md、docs/CONSUMER_CONTRACT.md、docs/PROMPT_QUALITY.md 和当前 SDK 导出面。优先从 lib/src/load/contracts.dart、repository.dart、bundled_loader.dart、memory_store.dart、lib/src/revision.dart、parser.dart、names.dart、selection.dart、search.dart、sha256.dart、ui/geo_region_picker.dart 开始；对应测试优先检查 test/load/pipeline_test.dart、concurrency_test.dart、update_test.dart、contracts_test.dart、unavailable_test.dart、test/names_test.dart、selection_test.dart、index_search_test.dart 和 test/ui/。
+先核对当前 HEAD、工作树、AGENTS.md/CLAUDE.md（若存在）、README.md、docs/PRD.zh-CN.md、docs/PROTOCOL.md、docs/CONSUMER_CONTRACT.md、docs/PROMPT_QUALITY.md、docs/UPDATE_RUNBOOK.md、数据许可/来源说明和实际源码。明确正式层 data/ 与候选层 datasets/csc-candidate 的独立身份、revision、来源和成熟度；不得把候选数据或 research-seed 说成 production-ready。
 
-先重建资源身份和加载链：datasetId/kind/country/locale/revision/hash、bundled/cache/remote 优先级、校验时机、并发去重、更新原子性、旧响应隔离、错误分类、locale fallback、quality 状态、stable ID/pathIds 和完整路径选择。区分 SDK 核心与宿主注入的 loader/store/hash adapter；不得假定 SDK 已内置生产 HTTP、持久化或 CDN 客户端，也不得为方便而把 IMBoy Riverpod、slang、UserRepoLocal 或业务 API 引入主包。
+优先复用 lib/src/load/contracts.dart、repository.dart、bundled_loader.dart、memory_store.dart、Manifest/Revision/validators 和现有适配器。保持主包运行时依赖仅 Flutter/Dart SDK；网络、持久存储和 SHA-256 verifier 通过注入契约提供，不得在 Web 入口直接依赖 dart:io，也不得自行编写密码学算法。
 
-新增能力必须保持国家结构与名称资源分离、结构 revision 稳定、跨发布资源不混用、未审核名称不冒充 approved。非目标仍包括地图、GPS、逆地理编码、邮编校验和全球所有行政层级一次性完成。数据相关改动按 docs/PROMPT_QUALITY.md 验收，满足许可、来源、hash、稳定身份与质量硬约束；先写失败测试再实施最小差异。
+资源身份和缓存键必须包含 datasetId、kind、country、locale、revision 与 hash。下载后先核对 Manifest 声明的字节数/SHA-256，再解析 Schema 与身份；损坏资源不得覆盖已验证缓存。相同资源并发请求应去重；切换国家/语言的 generation token 必须阻止旧响应提交；dispose 后不得通知或写缓存。
 
-运行相关 Flutter/Dart 静态检查、定向单测和资源/Manifest 检查。只修改批准范围，不 commit、不 push、不合并、不部署。
+Manifest 更新必须先在隔离 staging 中获取并验证完整兼容资源集合，再原子切换活动集合。任一资源失败时旧集合保持可用并显式标记 stale；禁止把新旧 revision、结构和 locale pack 混合提供。成功更新后只复用 revision/hash 兼容的资源；未声明资源不得从旧集合泄漏。离线模式必须明确显示缓存/过期状态，未知/不完整范围不能伪装为“没有下级”。
+
+新增能力先定义 contract 与失败测试，再实施最小差异。任何数据来源、许可、source-lock、稳定 ID 或生产成熟度变更都按独立数据治理流程审批，不得借 SDK 代码改动自动升级数据层。production gate 必须继续按 config/readiness.json 的真实策略工作，不能为了通过 CI 翻转 expectedProductionGateRefusal。
 ```
 
-**B · 优化现有功能 / 新模型复审旧 AI 代码 · `brownfield-retrospective` + `dart-flutter-patterns` + `test-collaboration` + `verification-loop`**
+**B · 优化现有功能 / 新模型复审旧 AI 代码 · `brownfield-retrospective` + `security-review` + `test-collaboration` + `verification-loop`**
 
 ```text
-$brownfield-retrospective $dart-flutter-patterns $test-collaboration $verification-loop
+$brownfield-retrospective $security-review $test-collaboration $verification-loop
 
-业务场景：SDK 资源加载、缓存一致性与地区选择。范围：[填写具体 repository、loader/store adapter、名称解析或 picker 行为切片]。
+业务场景：地区资源加载、缓存并发、原子更新与离线恢复。客户信息：[填写宿主平台、国家/语言组合、在线/离线策略、资源规模和性能目标]。本次范围：[填写 loader、store、verifier、Manifest、revision 或 UI 消费行为]。
 
-任务：优化现有 SDK，并由新一代 AI 模型独立复审旧 AI 模型生成的加载/缓存代码。
+任务：独立复审现有资源管线，修复可能由旧 AI 生成代码引入的并发、完整性和缓存一致性缺陷。
 
-先核对当前 HEAD、工作区、README、PRD、PROTOCOL、CONSUMER_CONTRACT、PROMPT_QUALITY 和导出 API。按 brownfield-retrospective 的 slice-first 方法，将范围限制在约 15 个文件或 2000 行以内；建立改动前资源加载次数、缓存命中、hash 验证、更新行为、fallback 和并发基线。
+先核对当前 HEAD、工作树、AGENTS.md/CLAUDE.md（若存在）、README、PRD、PROTOCOL、CONSUMER_CONTRACT、PROMPT_QUALITY、UPDATE_RUNBOOK、Manifest、revision、实际源码与测试。区分运行时资源更新（GeoRegionsRepository.updateTo）与数据源/身份更新（tool/update_rehearsal.py）；二者不能互相替代。
 
-重点审查：资源 key 是否完整包含 revision/locale；并发请求是否去重；旧请求是否可能覆盖新选择；下载/解析/哈希失败是否保留上一个有效缓存；资源集合是否可能跨 revision 混合；bundled 与 remote 行为是否一致；dispose 后是否仍更新状态；fallback 是否返回 requested/resolved locale 与 quality；同名节点是否通过完整路径和 stable ID 区分。检查所有宿主依赖是否通过注入接口提供，不把测试 fake 当作生产 adapter。
+重点检查：缓存键漏掉 datasetId/kind/country/locale/revision/hash；同 key 并发重复请求；失败请求被永久 memoize；旧国家/语言响应覆盖最新选择；dispose 后 listener/写缓存；Manifest 更新只换指针但未完整验证；部分 staging 泄漏到活动集合；跨 revision 混用结构和语言包；失败更新破坏旧集合；离线 stale 状态丢失；错误地将“无子级”与“未加载/范围未知/加载失败”混为一谈；校验器缺失时绕过 SHA-256；Web 路径误引入 dart:io；candidate/research 数据被提升为 production。
 
-每项发现提供文件/行号、证据、影响和最小修复方案。数据或协议变化必须遵守 PROMPT_QUALITY 的 90/100 建议阈值与 hard-fail 条件，并核对来源、许可、revision、hash、stable ID/pathIds 和兼容性。行为保持型修复可实施；公共协议、数据身份或质量策略变化先请求确认。完成后运行相关 Flutter/Dart 测试和静态检查，不 commit、不 push、不合并、不部署。
+每项发现给出文件/行号、复现、影响、风险和最小修复。优先行为保持型修复，先补回归测试；不得降低哈希/Schema/许可/质量门禁，不得清空 retired identity registry，不得将机器候选名称冒充人工审核。保留旧完整发布集合的 stale-coherent fallback 和原子切换语义。
+
+执行相关 Flutter 定向测试、dart analyze、Manifest/Schema/数据质量门禁。若涉及真实来源快照，严格按 docs/UPDATE_RUNBOOK.md 固定 source-lock 和双数据根流程，不触碰未授权生产数据。报告实际命令、退出码、证据和未验证项，不 commit、不 push、不合并、不发布。
 ```
 
 **C · 测试现有功能 · `test-collaboration` + `ai-regression-testing` + `verification-loop`**
@@ -287,19 +291,24 @@ $brownfield-retrospective $dart-flutter-patterns $test-collaboration $verificati
 ```text
 $test-collaboration $ai-regression-testing $verification-loop
 
-业务场景：SDK 资源加载、缓存一致性与地区选择。范围：[填写具体 repository、loader/store adapter、名称解析、搜索或 picker 行为]。
+业务场景：地区资源加载、缓存并发、原子更新与离线恢复。客户信息：[填写宿主平台、国家/语言组合、在线/离线策略、资源规模和性能目标]。本次范围：[填写 loader、store、verifier、Manifest、revision 或 UI 消费行为]。
 
-任务：测试现有功能，独立验证旧 AI 模型生成的 SDK 实现；本模式先不修改业务实现。
+任务：不修改业务实现，独立验证资源身份、完整性、并发与离线更新合同。
 
-先读取 docs/PRD.zh-CN.md、PROTOCOL.md、CONSUMER_CONTRACT.md、PROMPT_QUALITY.md 和现有测试入口，建立“协议/不变量 → 测试资产 → 命令 → 证据”矩阵。优先复用 test/load/pipeline_test.dart、concurrency_test.dart、update_test.dart、contracts_test.dart、unavailable_test.dart、test/names_test.dart、selection_test.dart、index_search_test.dart、test/ui/picker_flow_test.dart、picker_states_test.dart、remote_flow_test.dart、remote_origin_test.dart。
+先核对当前 HEAD、工作树、AGENTS.md/CLAUDE.md（若存在）、README、PRD、PROTOCOL、CONSUMER_CONTRACT、Manifest、Revision、实际代码和测试，建立“需求/不变量 → 测试资产 → 命令 → 证据”矩阵。至少覆盖：
+- 同 key 并发加载只触发一次 loader；失败不永久缓存，后续 retry 能重新请求。
+- 国家/语言快速切换时旧响应不得覆盖最新 active intent；dispose 后无 listener 通知和状态提交。
+- Manifest entry 的 path、country、locale、datasetId、revision、bytes、SHA-256 和 Schema 不匹配必须拒绝。
+- 完整更新先 staging 全部兼容资源，全部验证后一次原子切换；中途失败时旧集合继续可用并标记 stale。
+- 更新成功后复用 revision/hash 兼容资源；旧 Manifest 未声明资源不得继续提供；不同 release 的结构和语言包不得混用。
+- 断网、缓存缺失、缓存损坏、verifier 未配置、未知 childrenStatus、locale fallback 和资源不存在分别有可区分结果。
+- Web/桌面/移动适配保持依赖边界；主包不能暗中依赖第三方 runtime 包或 dart:io。
+- research-seed 与 candidate 数据不得通过 SDK 运行时测试推导为 production-ready；production gate 按当前 readiness 配置应有真实拒绝证据。
 
-覆盖 bundled 与 remote adapter、资源不存在、长度/hash 错误、JSON/schema 错误、并发去重、快速切换、旧响应隔离、更新原子性、有效缓存保留、离线恢复、locale alias/fallback、draft/provisional 名称过滤、重名完整路径、stable ID、country-only/中间节点选择、RTL 与 picker loading/error/empty 状态。验证 SDK 核心不直接依赖宿主网络或持久化实现。
+优先检查 test/load/concurrency_test.dart、test/load/update_test.dart、test/load/pipeline_test.dart、test/load/contracts_test.dart、test/load/unavailable_test.dart 和 test/load/adapters_test.dart。按需执行 flutter test 对应文件、dart analyze lib、python3 tool/check_readiness.py、python3 tool/geo_data.py manifest --check、python3 tool/geo_data.py validate --schema、python3 -m unittest discover -s tests -v。只运行与本次断言相关的门禁，不重复堆叠低价值全量检查。
 
-数据产物按 PROMPT_QUALITY.md 逐项审查来源、commit、license、date、SHA-256、stable IDs、locale quality、coverage 和 rebuild evidence；任一 hard-fail 不得判 PASS。运行 flutter test、dart analyze 及仓库已有数据/Manifest gate；真实远程服务或平台 adapter 不可用时标 BLOCKED，不得用 fake 测试冒充生产链路。
-
-逐项报告 PASS/FAIL/BLOCKED/NOT RUN、真实命令、退出码、测试数量、证据位置及未覆盖平台。不修改业务实现，不降低门禁、不扩大 skip、不伪造来源或结果。
+逐项报告 PASS/FAIL/BLOCKED/NOT RUN、命令、退出码、测试数量、数据层/Manifest revision 和证据位置。真实网络、宿主平台或生产数据未验证时明确标记，不得以 fake loader 通过宣称生产 CDN/离线包验收完成。
 ```
-
 
 ## 维护说明
 
