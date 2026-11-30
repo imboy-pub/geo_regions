@@ -10,6 +10,9 @@
 > - 默认不得 commit、push、合并、部署、执行生产写入或接触真实用户数据；需要时另行授权。
 > - 不得通过删除/弱化测试、扩大 skip、关闭门禁或伪造证据制造 PASS。
 > - 报告实际执行的命令、退出码、结果、未执行项和证据位置；未执行不得声称通过。
+> - 数据与 SDK 提示词必须遵守 docs/PROMPT_QUALITY.md：建议评分至少 90/100，任一 hard-fail 直接失败；不能用高分覆盖许可、稳定身份、门禁或证据缺失。
+> - 每项数据必须追溯来源、固定版本/commit、许可、日期、SHA-256、稳定 ID、质量状态和转换过程；research-seed、candidate、机器生成或未审核译名不得计作 production-ready。
+> - 十国种子、十种 locale 或上游层级数量不等于全球国家/地区覆盖，也不等于每个节点都具有十种已审核译名。
 >
 > **案例编号全局唯一**：ECC-001 至 ECC-133。七个仓库按职责分配；四个产品仓与三个独立基础设施仓分层维护，后端主仓提供统一索引。
 
@@ -120,6 +123,8 @@ $product-capability $orch-add-feature $test-collaboration
 
 先核对当前仓库 HEAD、工作区状态、AGENTS.md/CLAUDE.md、架构/产品文档、API/WS/数据契约、真实代码和测试。以代码与可执行证据为准，标记 CURRENT、TARGET、LOCKED、UNKNOWN、NOT_VERIFIED；不能把文档/API 存在等同于功能已经端到端交付。
 
+数据质量与来源审查必须逐项使用 docs/PROMPT_QUALITY.md：建议评分至少 90/100，任一 hard-fail 直接失败；报告来源 URL、固定版本/commit、license、日期、SHA-256、稳定 ID/pathIds、locale/quality、覆盖范围和可重建命令。十国种子、十种语言目录或机器候选不得宣称全球覆盖或人工审核完成。
+
 读取该场景对应的领域概念、路由/接口、数据模型、Flutter/Admin 消费入口和现有测试，先做能力盘点：哪些可直接复用、哪些可通过配置组合、哪些确实缺失。不得重复造轮子或把未开放能力当作已交付。
 
 为真正缺失的能力形成 capability contract：角色与权限、用户旅程、状态机、输入输出、数据归属、API/WS、迁移兼容、失败恢复、观测和验收标准。客户输入不完整时列出阻塞问题并停在方案阶段；需求明确时按 orch-add-feature 的计划门禁执行，先写失败测试再实现最小差异。数据来源许可、source-lock、稳定 ID/pathIds、Schema、Manifest、Revision、SHA-256、候选/生产数据隔离和 SDK 消费契约。
@@ -137,6 +142,8 @@ $brownfield-retrospective $security-review $test-collaboration $verification-loo
 任务：优化现有功能，重点用于新一代 AI 模型复审和改进旧 AI 模型生成的代码。
 
 先核对当前仓库 HEAD、工作区状态、AGENTS.md/CLAUDE.md、架构/产品文档、API/WS/数据契约、真实代码和测试。以代码与可执行证据为准，标记 CURRENT、TARGET、LOCKED、UNKNOWN、NOT_VERIFIED；不能把文档/API 存在等同于功能已经端到端交付。
+
+数据质量与来源审查必须逐项使用 docs/PROMPT_QUALITY.md：建议评分至少 90/100，任一 hard-fail 直接失败；报告来源 URL、固定版本/commit、license、日期、SHA-256、稳定 ID/pathIds、locale/quality、覆盖范围和可重建命令。十国种子、十种语言目录或机器候选不得宣称全球覆盖或人工审核完成。
 
 按 brownfield-retrospective 的 slice-first 方法，把范围限制在约 15 个文件或 2000 行以内。不要信任旧模型自评、注释或现有测试完整性；独立重建真实行为、调用链、数据流、权限边界、失败路径、并发/竞态、资源生命周期和跨端契约，建立改动前测试/性能/错误行为基线。
 
@@ -157,6 +164,8 @@ $test-collaboration $ai-regression-testing $verification-loop
 任务：测试现有功能，独立验证旧 AI 模型生成的实现。
 
 先核对当前仓库 HEAD、工作区状态、AGENTS.md/CLAUDE.md、架构/产品文档、API/WS/数据契约、真实代码和测试。以代码与可执行证据为准，标记 CURRENT、TARGET、LOCKED、UNKNOWN、NOT_VERIFIED；不能把文档/API 存在等同于功能已经端到端交付。
+
+数据质量与来源审查必须逐项使用 docs/PROMPT_QUALITY.md：建议评分至少 90/100，任一 hard-fail 直接失败；报告来源 URL、固定版本/commit、license、日期、SHA-256、稳定 ID/pathIds、locale/quality、覆盖范围和可重建命令。十国种子、十种语言目录或机器候选不得宣称全球覆盖或人工审核完成。
 
 先不要修改业务实现。盘点该场景已有单元、集成、契约、E2E、平台/设备测试和 CI 门禁，建立“需求/不变量 → 测试资产或 TEST-ID → 命令 → 证据”矩阵。覆盖正常路径、权限拒绝、非法输入、边界值、重复请求、并发、超时、故障恢复、旧数据兼容和跨端行为。
 
@@ -182,6 +191,8 @@ $product-capability $orch-add-feature $test-collaboration
 
 先核对当前仓库 HEAD、工作区状态、AGENTS.md/CLAUDE.md、架构/产品文档、API/WS/数据契约、真实代码和测试。以代码与可执行证据为准，标记 CURRENT、TARGET、LOCKED、UNKNOWN、NOT_VERIFIED；不能把文档/API 存在等同于功能已经端到端交付。
 
+数据质量与来源审查必须逐项使用 docs/PROMPT_QUALITY.md：建议评分至少 90/100，任一 hard-fail 直接失败；报告来源 URL、固定版本/commit、license、日期、SHA-256、稳定 ID/pathIds、locale/quality、覆盖范围和可重建命令。十国种子、十种语言目录或机器候选不得宣称全球覆盖或人工审核完成。
+
 读取该场景对应的领域概念、路由/接口、数据模型、Flutter/Admin 消费入口和现有测试，先做能力盘点：哪些可直接复用、哪些可通过配置组合、哪些确实缺失。不得重复造轮子或把未开放能力当作已交付。
 
 为真正缺失的能力形成 capability contract：角色与权限、用户旅程、状态机、输入输出、数据归属、API/WS、迁移兼容、失败恢复、观测和验收标准。客户输入不完整时列出阻塞问题并停在方案阶段；需求明确时按 orch-add-feature 的计划门禁执行，先写失败测试再实现最小差异。数据来源许可、source-lock、稳定 ID/pathIds、Schema、Manifest、Revision、SHA-256、候选/生产数据隔离和 SDK 消费契约。
@@ -199,6 +210,8 @@ $brownfield-retrospective $security-review $test-collaboration $verification-loo
 任务：优化现有功能，重点用于新一代 AI 模型复审和改进旧 AI 模型生成的代码。
 
 先核对当前仓库 HEAD、工作区状态、AGENTS.md/CLAUDE.md、架构/产品文档、API/WS/数据契约、真实代码和测试。以代码与可执行证据为准，标记 CURRENT、TARGET、LOCKED、UNKNOWN、NOT_VERIFIED；不能把文档/API 存在等同于功能已经端到端交付。
+
+数据质量与来源审查必须逐项使用 docs/PROMPT_QUALITY.md：建议评分至少 90/100，任一 hard-fail 直接失败；报告来源 URL、固定版本/commit、license、日期、SHA-256、稳定 ID/pathIds、locale/quality、覆盖范围和可重建命令。十国种子、十种语言目录或机器候选不得宣称全球覆盖或人工审核完成。
 
 按 brownfield-retrospective 的 slice-first 方法，把范围限制在约 15 个文件或 2000 行以内。不要信任旧模型自评、注释或现有测试完整性；独立重建真实行为、调用链、数据流、权限边界、失败路径、并发/竞态、资源生命周期和跨端契约，建立改动前测试/性能/错误行为基线。
 
@@ -219,6 +232,8 @@ $test-collaboration $ai-regression-testing $verification-loop
 任务：测试现有功能，独立验证旧 AI 模型生成的实现。
 
 先核对当前仓库 HEAD、工作区状态、AGENTS.md/CLAUDE.md、架构/产品文档、API/WS/数据契约、真实代码和测试。以代码与可执行证据为准，标记 CURRENT、TARGET、LOCKED、UNKNOWN、NOT_VERIFIED；不能把文档/API 存在等同于功能已经端到端交付。
+
+数据质量与来源审查必须逐项使用 docs/PROMPT_QUALITY.md：建议评分至少 90/100，任一 hard-fail 直接失败；报告来源 URL、固定版本/commit、license、日期、SHA-256、稳定 ID/pathIds、locale/quality、覆盖范围和可重建命令。十国种子、十种语言目录或机器候选不得宣称全球覆盖或人工审核完成。
 
 先不要修改业务实现。盘点该场景已有单元、集成、契约、E2E、平台/设备测试和 CI 门禁，建立“需求/不变量 → 测试资产或 TEST-ID → 命令 → 证据”矩阵。覆盖正常路径、权限拒绝、非法输入、边界值、重复请求、并发、超时、故障恢复、旧数据兼容和跨端行为。
 
